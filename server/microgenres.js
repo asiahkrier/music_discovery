@@ -1,7 +1,7 @@
+import { createLastfmRequest } from './lastfm-request.js';
 import { cleanTag } from './lastfm-tags.js';
 import { matchArtist } from './recommendations.js';
 
-const LASTFM = 'https://ws.audioscrobbler.com/2.0/';
 const SIX_HOURS = 6 * 3600000;
 
 // Broad genres are too general to be microgenres. Anything more specific
@@ -88,25 +88,25 @@ async function matchUntil(names, max, match) {
   return [...found.values()];
 }
 
-function cached(cache, key, ttl, load) {
+function cached(cache, key, ttl, load, now = Date.now) {
   const entry = cache.get(key);
-  if (entry && entry.until > Date.now()) return entry.promise;
+  if (entry && entry.until > now()) return entry.promise;
   if (cache.size >= 300) cache.delete(cache.keys().next().value);
-  const record = { promise: load(), until: Date.now() + ttl };
+  const record = { promise: load(), until: now() + ttl };
   cache.set(key, record);
-  return record.promise;
+  return record.promise.catch(error => {
+    if (cache.get(key) === record) cache.delete(key);
+    throw error;
+  });
 }
 
-export function createMicrogenres({ spotify, apiKey = '', fetchImpl = fetch }) {
+export function createMicrogenres({ spotify, apiKey = '', fetchImpl = fetch, now = Date.now }) {
   const tagCache = new Map(), artistCache = new Map();
+  const request = createLastfmRequest({ fetchImpl });
 
   async function lastfm(params) {
     const query = new URLSearchParams({ ...params, api_key: apiKey, format: 'json', autocorrect: '0' });
-    const response = await fetchImpl(`${LASTFM}?${query}`, { signal: AbortSignal.timeout(4000) });
-    if (!response.ok) throw new Error('Last.fm unavailable');
-    const data = await response.json();
-    if (data.error) throw new Error('Last.fm error');
-    return data;
+    return request(query);
   }
 
   // An artist's strongest Last.fm tags (weight 10+ out of 100), at most 10.
@@ -133,29 +133,47 @@ export function createMicrogenres({ spotify, apiKey = '', fetchImpl = fetch }) {
     return microgenres.length ? { basis: 'saved', microgenres } : starters();
   }
 
-  // Artists Last.fm lists for a microgenre (top 20), matched to Spotify (up to 12).
-  function artistsForTag(tag, country, limit = 12) {
-    const sourceUrl = `https://www.last.fm/tag/${encodeURIComponent(tag)}/artists`;
-    if (!apiKey || !spotify.configured) return Promise.resolve({ tag, artists: [], sourceUrl });
-    const key = `${tag}:${country}:${limit}`;
-    const promise = cached(artistCache, key, SIX_HOURS, async () => {
+  // Use tag-curated names first; genre search is a fallback, never a name search for the tag.
+  async function loadTagArtists(tag, country, limit) {
+    let names = [];
+    if (apiKey) {
       try {
         const data = await lastfm({ method: 'tag.getTopArtists', tag, limit: '20' });
-        const names = (Array.isArray(data.topartists?.artist) ? data.topartists.artist : [])
+        names = (Array.isArray(data.topartists?.artist) ? data.topartists.artist : [])
           .map(a => a?.name).filter(n => typeof n === 'string' && n.trim());
-        const matched = await matchUntil(names, limit, name => matchArtist({ name, score: 0 }, spotify, country));
-        return { tag, artists: matched.map(artist => ({ ...artist, tags: [tag] })), sourceUrl };
       } catch {
-        return { tag, artists: [], sourceUrl };
+        // Spotify can still supply genre results when the tag provider is unavailable.
       }
-    });
-    // Do not keep empty results for long, so a temporary outage can recover.
-    return promise.then(result => {
+    }
+    const matched = await matchUntil([...new Set(names)], limit,
+      name => matchArtist({ name, score: 0 }, spotify, country, true));
+    if (matched.length) return {
+      artists: matched.map(artist => ({ ...artist, tags: [tag] })),
+      sourceUrl: `https://www.last.fm/tag/${encodeURIComponent(tag)}/artists`,
+      sourceLabel: `Last.fm top ${tag} artists`,
+    };
+    const query = `genre:"${tag}"`;
+    const artists = await spotify.search(query, country);
+    return {
+      artists: [...new Map(artists.map(artist => [artist.id, artist])).values()].slice(0, limit),
+      sourceUrl: `https://open.spotify.com/search/${encodeURIComponent(query)}`,
+      sourceLabel: 'Spotify genre search',
+    };
+  }
+
+  function artistsForTag(tag, country, limit = 12) {
+    if (!spotify.configured) return Promise.reject(Object.assign(
+      new Error('Microgenre artists are temporarily unavailable. Please try again later.'), { status: 503 }));
+    const key = `${tag}:${country}:${limit}`;
+    return cached(artistCache, key, SIX_HOURS, async () => {
+      const result = await loadTagArtists(tag, country, limit);
+      // Set expiry once when loading completes; cache reads must not extend an empty result.
       const entry = artistCache.get(key);
-      if (!result.artists.length && entry) entry.until = Date.now() + 60000;
-      return result;
-    });
+      if (entry) entry.until = now() + (result.artists.length ? SIX_HOURS : 60000);
+      return { tag, ...result };
+    }, now);
   }
 
   return { forArtists, artistsForTag };
 }
+
