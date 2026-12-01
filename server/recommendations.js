@@ -1,3 +1,4 @@
+import { createLastfmRequest } from './lastfm-request.js';
 import { cleanTags as cleanTagNames } from './lastfm-tags.js';
 
 const normalize = value => value.normalize('NFKC').trim().toLowerCase();
@@ -50,7 +51,7 @@ function rankedArtists(data, name) {
 }
 
 // Also used by microgenre discovery to turn Last.fm names into Spotify artists.
-export async function matchArtist(candidate, spotify, country) {
+export async function matchArtist(candidate, spotify, country, propagateErrors = false) {
   try {
     if (spotify.resolveArtist) {
       const matched = await spotify.resolveArtist(candidate.name, country);
@@ -62,20 +63,20 @@ export async function matchArtist(candidate, spotify, country) {
     const best = exact.find(a => a.image) || exact[0];
     if (!best) return null;
     return { ...best, score: candidate.score };
-  } catch {
+  } catch (error) {
+    if (propagateErrors) throw error;
     return null;
   }
 }
 
 export function createRecommendations({ spotify, apiKey = '', fetchImpl = fetch }) {
   const cache = new Map();
+  const request = createLastfmRequest({ fetchImpl });
 
   async function artistInfo(name) {
     try {
       const params = new URLSearchParams({ method: 'artist.getInfo', artist: name, api_key: apiKey, format: 'json', autocorrect: '0' });
-      const response = await fetchImpl(`https://ws.audioscrobbler.com/2.0/?${params}`, { signal: AbortSignal.timeout(4000) });
-      if (!response.ok) return { tags: [], listeners: 0 };
-      const data = await response.json();
+      const data = await request(params);
       return { tags: cleanTags(data), listeners: Number(data?.artist?.stats?.listeners) || 0 };
     } catch {
       return { tags: [], listeners: 0 };
@@ -86,12 +87,8 @@ export function createRecommendations({ spotify, apiKey = '', fetchImpl = fetch 
     try {
       const current = await spotify.profile(id);
       const params = new URLSearchParams({ method: 'artist.getSimilar', artist: current.name, api_key: apiKey, format: 'json', autocorrect: '0', limit: '30' });
-      const response = await fetchImpl(`https://ws.audioscrobbler.com/2.0/?${params}`, { signal: AbortSignal.timeout(4000) });
-      if (!response.ok) {
-        return empty();
-      }
-      // Sample across the similarity list rather than restricting discovery to its top names.
-      const ranked = rankedArtists(await response.json(), current.name);
+      const data = await request(params);
+      const ranked = rankedArtists(data, current.name);
       const candidates = ranked.length <= 12 ? ranked : Array.from({ length: 12 }, (_, index) => ranked[Math.floor(index * ranked.length / 12)]);
       const currentInfo = await artistInfo(current.name);
       // At most three candidates at once: find each on Spotify, then score it with Last.fm tags and listeners.
@@ -139,3 +136,4 @@ export function createRecommendations({ spotify, apiKey = '', fetchImpl = fetch 
     return result;
   };
 }
+

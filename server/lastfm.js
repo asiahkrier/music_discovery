@@ -1,3 +1,4 @@
+import { createLastfmRequest } from './lastfm-request.js';
 import { convert } from 'html-to-text';
 
 const normalizeName = name => name.normalize('NFKC').trim().toLowerCase();
@@ -6,12 +7,11 @@ const unavailable = () => ({ text: '', sourceUrl: '' });
 // Last.fm identifies artists by name; shared names cannot always be disambiguated.
 export function createLastfm({ apiKey = '', fetchImpl = fetch } = {}) {
   const cache = new Map();
+  const request = createLastfmRequest({ fetchImpl });
   async function lookup(name) {
     try {
       const params = new URLSearchParams({ method: 'artist.getInfo', artist: name, api_key: apiKey, format: 'json', lang: 'en', autocorrect: '0' });
-      const response = await fetchImpl(`https://ws.audioscrobbler.com/2.0/?${params}`, { signal: AbortSignal.timeout(4000) });
-      if (!response.ok) return unavailable();
-      const data = await response.json();
+      const data = await request(params);
       const artist = data.artist;
       if (data.error || typeof artist?.name !== 'string' || normalizeName(artist.name) !== normalizeName(name)) return unavailable();
       const summary = artist.bio?.summary;
@@ -41,3 +41,4 @@ export function createLastfm({ apiKey = '', fetchImpl = fetch } = {}) {
     return result;
   };
 }
+

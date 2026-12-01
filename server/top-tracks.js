@@ -1,3 +1,4 @@
+import { createLastfmRequest } from './lastfm-request.js';
 // All-time top songs: Last.fm ranks an artist's tracks by total listeners,
 // then each title is matched to Spotify so it can be previewed.
 const normalize = value => value.normalize('NFKC').trim().toLowerCase();
@@ -5,6 +6,7 @@ const empty = () => ({ tracks: [], source: 'lastfm' });
 
 export function createTopTracks({ spotify, apiKey = '', fetchImpl = fetch }) {
   const cache = new Map();
+  const request = createLastfmRequest({ fetchImpl });
 
   async function matchOnSpotify(title, artistName, country) {
     try {
@@ -21,9 +23,7 @@ export function createTopTracks({ spotify, apiKey = '', fetchImpl = fetch }) {
     try {
       const artist = await spotify.profile(id);
       const params = new URLSearchParams({ method: 'artist.getTopTracks', artist: artist.name, api_key: apiKey, format: 'json', autocorrect: '0', limit: '10' });
-      const response = await fetchImpl(`https://ws.audioscrobbler.com/2.0/?${params}`, { signal: AbortSignal.timeout(4000) });
-      if (!response.ok) return empty();
-      const data = await response.json();
+      const data = await request(params);
       const list = data.toptracks?.track;
       if (data.error || !Array.isArray(list)) return empty();
       const seen = new Set();
@@ -58,3 +58,4 @@ export function createTopTracks({ spotify, apiKey = '', fetchImpl = fetch }) {
     return result;
   };
 }
+

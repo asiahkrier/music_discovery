@@ -74,11 +74,51 @@ test('selecting a microgenre returns its artists matched exactly on Spotify', as
   assert.equal(lastfmCalls, 1);
 });
 
-test('microgenre artists are empty, not errors, when providers are unavailable', async () => {
-  const offline = createMicrogenres({ spotify: { configured: false }, apiKey: 'key', fetchImpl: () => assert.fail('No request') });
-  assert.deepEqual((await offline.artistsForTag('digicore', 'US')).artists, []);
-  const failing = createMicrogenres({ spotify: { configured: true }, apiKey: 'key', fetchImpl: async () => ({ ok: false }) });
-  assert.deepEqual((await failing.artistsForTag('digicore', 'US')).artists, []);
+test('missing Spotify configuration produces a retryable error', async () => {
+  const genres = createMicrogenres({ spotify: { configured: false } });
+  await assert.rejects(genres.artistsForTag('digicore', 'US'), { status: 503 });
+});
+
+test('tag provider failure falls back to a genre-filtered Spotify search', async () => {
+  const queries = [];
+  const genres = createMicrogenres({
+    spotify: { configured: true, search: async q => { queries.push(q); return [{ id: 'a', name: 'Slowdive' }]; } },
+    apiKey: 'key', fetchImpl: async () => ({ ok: false }),
+  });
+  const result = await genres.artistsForTag('shoegaze', 'US');
+  assert.deepEqual(queries, ['genre:"shoegaze"']);
+  assert.equal(result.artists[0].name, 'Slowdive');
+  assert.equal(result.sourceLabel, 'Spotify genre search');
+});
+
+test('Spotify failures are not cached as empty matches and can recover', async () => {
+  let fail = true, calls = 0;
+  const genres = createMicrogenres({
+    spotify: { configured: true, resolveArtist: async name => {
+      calls++;
+      if (fail) throw Object.assign(new Error('Catalog busy'), { status: 429 });
+      return { id: name, name };
+    } },
+    apiKey: 'key', fetchImpl: async () => json({ topartists: { artist: [{ name: 'Slowdive' }] } }),
+  });
+  await assert.rejects(genres.artistsForTag('shoegaze', 'US'), { status: 429 });
+  fail = false;
+  assert.equal((await genres.artistsForTag('shoegaze', 'US')).artists.length, 1);
+  assert.equal(calls, 2);
+});
+
+test('reading empty results does not extend their expiry', async () => {
+  let time = 0, calls = 0;
+  const genres = createMicrogenres({ now: () => time,
+    spotify: { configured: true, search: async () => { calls++; return []; } },
+  });
+  await genres.artistsForTag('shoegaze', 'US');
+  time = 59000;
+  await genres.artistsForTag('shoegaze', 'US');
+  assert.equal(calls, 1);
+  time = 61000;
+  await genres.artistsForTag('shoegaze', 'US');
+  assert.equal(calls, 2);
 });
 
 test('microgenre artist lookups stop searching Spotify once 12 artists are found', async () => {
@@ -100,3 +140,4 @@ test('microgenre initial batch matches only six artists', async () => {
   assert.equal((await genres.artistsForTag('shoegaze', 'US', 6)).artists.length, 6);
   assert.equal(calls, 6);
 });
+

@@ -71,11 +71,12 @@ export default function Microgenres({ country = 'US' }) {
       {!artists && !artistsError && <output>Finding {selected} artists…</output>}
       {artistsError && <output>{artistsError} <button className="back-results" onClick={() => setRetry(n => n + 1)}>Try again</button></output>}
       {artists && <>
-        {!artists.artists.length && <p className="fine-print">No {selected} artists could be matched to Spotify right now. Try another microgenre.</p>}
+        {!artists.artists.length && <p className="fine-print">No artists were found for {selected}. Try another microgenre.</p>}
         <div className="discovery-cards">{artists.artists.map((a, index) => <DiscoveryCard key={a.id} artist={a} index={index} onSelect={openArtist}/>)}</div>
         {artists.artists.length >= 6 && expanded !== selected && <button type="button" className="back-results" onClick={() => setExpanded(selected)}>Show more artists</button>}
-        <p className="fine-print"><a className="photo-credit" href={artists.sourceUrl} target="_blank" rel="noreferrer">Source: Last.fm top {selected} artists ↗</a></p>
+        <p className="fine-print"><a className="photo-credit" href={artists.sourceUrl} target="_blank" rel="noreferrer">Source: {artists.sourceLabel || `Last.fm top ${selected} artists`} ↗</a></p>
       </>}
     </>}
   </section>;
 }
+
