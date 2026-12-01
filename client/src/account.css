@@ -11,7 +11,7 @@
 }
 
 .account-button[aria-pressed="true"] {
-  color: var(--lime);
+  color: var(--accent);
 }
 
 button:disabled {
@@ -51,7 +51,7 @@ button:disabled {
 .password-field button {
   border: 0;
   background: none;
-  color: var(--lime);
+  color: var(--accent);
   padding: 0 12px;
   font-size: 12px;
 }
@@ -65,7 +65,7 @@ button:disabled {
 .auth-switch button {
   background: none;
   border: 0;
-  color: var(--lime);
+  color: var(--accent);
 }
 
 .demo-button {
@@ -73,11 +73,11 @@ button:disabled {
 }
 
 .preview-notice {
-  border: 1px dashed #6b7f50;
+  border: 1px dashed #506a7f;
   border-radius: 10px;
-  background: #202b1a;
+  background: #1a232b;
   padding: 12px 16px;
-  color: #d1e7b7;
+  color: #b7d1e7;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -115,7 +115,7 @@ button:disabled {
 }
 
 .upload-label:focus-within {
-  outline: 3px solid var(--lime);
+  outline: 3px solid var(--accent);
 }
 
 .user-identity {
@@ -161,11 +161,11 @@ button:disabled {
 }
 
 .art-1 {
-  background: linear-gradient(130deg, #747246, #263729);
+  background: linear-gradient(130deg, #465f74, #262f37);
 }
 
 .art-2 {
-  background: linear-gradient(130deg, #565172, #24382c);
+  background: linear-gradient(130deg, #365a78, #242f38);
 }
 
 .favorite-card p {
@@ -178,9 +178,9 @@ button:disabled {
   place-items: center;
   width: 42px;
   height: 42px;
-  background: #35442b;
+  background: #2b3944;
   border-radius: 6px;
-  color: var(--lime);
+  color: var(--accent);
   font-size: 24px;
 }
 
@@ -281,8 +281,8 @@ button:disabled {
 /* Account screens share the discovery page's surfaces and proportions. */
 
 .account-panel {
-  background: #1a2018;
-  border: 1px solid #35402d;
+  background: #181c20;
+  border: 1px solid #2d3740;
   border-radius: 14px;
   padding: 28px;
 }
@@ -308,7 +308,7 @@ button:disabled {
 
 .signup-benefits {
   display: flex;
-  color: #bfceaf;
+  color: #afc0ce;
   flex-wrap: wrap;
   flex-direction: column;
   gap: 18px;
@@ -332,11 +332,11 @@ button:disabled {
 .account-form textarea,
 .library-heading > input {
   width: 100%;
-  border: 1px solid #48533d;
-  color: #f2f3ed;
+  border: 1px solid #3d4953;
+  color: #edf0f3;
   font: inherit;
-  background: #20251e;
-  border-color: #414a38;
+  background: #1e2225;
+  border-color: #38424a;
   border-radius: 8px;
   padding: 13px 14px;
   min-height: 46px;
@@ -344,9 +344,9 @@ button:disabled {
 
 .password-field {
   display: flex;
-  border: 1px solid #48533d;
-  background: #20251e;
-  border-color: #414a38;
+  border: 1px solid #3d4953;
+  background: #1e2225;
+  border-color: #38424a;
   border-radius: 8px;
 }
 
@@ -356,8 +356,8 @@ button:disabled {
 }
 
 .account-primary {
-  background: var(--lime);
-  color: #17220b;
+  background: var(--accent);
+  color: #0b1822;
   border: 0;
   font-weight: 650;
   border-radius: 8px;
@@ -367,20 +367,20 @@ button:disabled {
 
 .account-button {
   font-size: 13px;
-  border: 1px solid #414a38;
-  background: #20251e;
+  border: 1px solid #38424a;
+  background: #1e2225;
   border-radius: 24px;
-  color: #f2f3ed;
+  color: #edf0f3;
   padding: 11px 18px;
 }
 
 .account-button:hover {
-  background: #2c3525;
+  background: #252e35;
 }
 
 .user-banner {
   display: flex;
-  background: linear-gradient(120deg, #2c4127, #172016);
+  background: linear-gradient(120deg, #273541, #161c20);
   border: 0;
   border-radius: 16px;
   padding: 32px;
@@ -396,7 +396,7 @@ button:disabled {
   height: 160px;
   border-radius: 10px;
   border: 0;
-  background: #293923;
+  background: #232f39;
 }
 
 .user-avatar .default-avatar {
@@ -422,7 +422,7 @@ button:disabled {
 
 .library-counts {
   display: flex;
-  border-top: 1px solid #49573c;
+  border-top: 1px solid #3c4b57;
   border: 0;
   margin-top: 20px;
   padding-top: 0;
@@ -458,8 +458,8 @@ button:disabled {
 
 .favorite-card {
   min-width: 0;
-  background: #1a2018;
-  border: 1px solid #35402d;
+  background: #181c20;
+  border: 1px solid #2d3740;
   border-radius: 14px;
   padding: 14px;
 }
@@ -475,13 +475,13 @@ button:disabled {
   place-items: center;
   height: 170px;
   border-radius: 9px;
-  background: #293923;
+  background: #232f39;
 }
 
 .favorite-art span {
   font-family: inherit;
   font-size: 42px;
-  color: var(--lime);
+  color: var(--accent);
 }
 
 .saved-song {
@@ -489,7 +489,7 @@ button:disabled {
   gap: 16px;
   align-items: center;
   padding: 15px 0;
-  border-top: 1px solid #39452f;
+  border-top: 1px solid #2f3b45;
   grid-template-columns: 42px minmax(0, 1fr) auto auto;
 }
 
@@ -583,7 +583,7 @@ button:disabled {
   background: repeating-radial-gradient(
     ellipse at center,
     transparent 0 35px,
-    #c2f67520 36px 37px,
+    #75bcf620 36px 37px,
     transparent 38px 65px
   );
   z-index: -1;
@@ -616,8 +616,8 @@ button:disabled {
   height: 100%;
   border-radius: 12px;
   overflow: hidden;
-  background: #293923;
-  border: 1px solid #536244;
+  background: #232f39;
+  border: 1px solid #445562;
   position: relative;
   color: #fff;
 }
@@ -648,7 +648,7 @@ button:disabled {
 .signup-photo-placeholder {
   display: grid;
   place-items: center;
-  color: var(--lime);
+  color: var(--accent);
   font-size: 60px;
 }
 
@@ -687,9 +687,9 @@ button:disabled {
 }
 
 .account-dropdown { position: relative; }
-.account-dropdown summary { cursor: pointer; list-style: none; padding: 12px 20px; border: 1px solid var(--line, #39452f); border-radius: 30px; }
-.account-dropdown summary:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
-.account-dropdown nav { position: absolute; right: 0; top: calc(100% + 10px); width: 190px; padding: 8px; display: grid; gap: 4px; z-index: 20; background: #1c2418; border: 1px solid #39452f; border-radius: 16px; box-shadow: 0 12px 32px #0008; }
+.account-dropdown summary { cursor: pointer; list-style: none; padding: 12px 20px; border: 1px solid var(--line, #2f3b45); border-radius: 30px; }
+.account-dropdown summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.account-dropdown nav { position: absolute; right: 0; top: calc(100% + 10px); width: 190px; padding: 8px; display: grid; gap: 4px; z-index: 20; background: #181f24; border: 1px solid #2f3b45; border-radius: 16px; box-shadow: 0 12px 32px #0008; }
 .account-dropdown nav button { text-align: left; border: 0; border-radius: 10px; }
 .settings-page { max-width: 820px; margin: 30px auto 70px; }
 .settings-page h1 { font-size: clamp(36px, 6vw, 56px); margin: 12px 0; }
@@ -698,7 +698,7 @@ button:disabled {
 .settings-page input { width: 100%; box-sizing: border-box; }
 .settings-page h2 { margin-top: 0; }
 .settings-page button { justify-self: start; }
-.settings-feedback { display: block; padding: 18px; border: 1px solid var(--lime); border-radius: 12px; margin-top: 16px; }
+.settings-feedback { display: block; padding: 18px; border: 1px solid var(--accent); border-radius: 12px; margin-top: 16px; }
 .settings-danger { border-color: #81554d; }
 .settings-danger button[type=submit] { color: #ffd9d2; border-color: #a25d50; background: #462a25; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -708,9 +708,9 @@ button:disabled {
 .song-result > button,
 .account-dropdown nav button {
   appearance: none;
-  background: #20251e;
-  color: #f2f3ed;
-  border: 1px solid #414a38;
+  background: #1e2225;
+  color: #edf0f3;
+  border: 1px solid #38424a;
   border-radius: 24px;
   padding: 11px 18px;
   font-size: 14px;
@@ -719,8 +719,8 @@ button:disabled {
 .settings-page button:hover:not(:disabled),
 .song-result > button:hover:not(:disabled),
 .account-dropdown nav button:hover:not(:disabled) {
-  background: #2c3525;
-  border-color: #8ba178;
+  background: #252e35;
+  border-color: #788fa1;
 }
 .settings-page .settings-danger button[type="submit"] {
   background: #462a25;
@@ -731,34 +731,38 @@ button:disabled {
   background: #59362e;
 }
 
-/* Personal mix uses the same muted green controls as account settings. */
+/* Personal mix uses the same blue controls as account settings. */
 .mix-heading { display:flex; justify-content:space-between; gap:24px; align-items:center; margin-bottom:28px; }
 .mix-heading h1 { margin:10px 0; }
-.mix-badge { border:1px solid #566541; color:#c4ed8d; padding:16px 22px; border-radius:40px; white-space:nowrap; }
+.mix-badge { border:1px solid #415565; color:#8dc2ed; padding:16px 22px; border-radius:40px; white-space:nowrap; }
 .mix-slider { display:block; max-width:580px; margin:26px 0 18px; }
-.mix-slider strong { float:right; color:#c4ed8d; }
-.mix-slider input { display:block; width:100%; margin:20px 0 12px; accent-color:#baf477; }
-.mix-slider > span { display:flex; justify-content:space-between; color:#aeb5a5; font-size:14px; }
+.mix-slider strong { float:right; color:#8dc2ed; }
+.mix-slider input { display:block; width:100%; margin:20px 0 12px; accent-color:#77bcf4; }
+.mix-slider > span { display:flex; justify-content:space-between; color:#a5aeb5; font-size:14px; }
 .mix-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
 .mix-track { min-width:0; padding:22px; }
 .mix-track h3 { margin:10px 0; }
-.mix-art { height:190px; border-radius:14px; background:linear-gradient(135deg,#344a2b,#1a241b); position:relative; display:grid; place-items:center; overflow:hidden; margin-bottom:22px; }
-.mix-art > span:first-child { font-size:72px; color:#c5f58b; }
+.mix-art { height:190px; border-radius:14px; background:linear-gradient(135deg,#2b3c4a,#1a2024); position:relative; display:grid; place-items:center; overflow:hidden; margin-bottom:22px; }
+.mix-art > span:first-child { font-size:72px; color:#8bc5f5; }
 .mix-art img { width:100%; height:100%; object-fit:cover; }
-.mix-number { position:absolute; bottom:12px; right:14px; color:#fff; background:#152010cc; border-radius:16px; padding:5px 10px; }
+.mix-number { position:absolute; bottom:12px; right:14px; color:#fff; background:#101920cc; border-radius:16px; padding:5px 10px; }
 .mix-track-actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:20px; }
 .ripple-mix > output { display:block; margin:16px 0; }
 @media(max-width:900px) { .mix-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .mix-heading { align-items:flex-start; } }
 @media(max-width:600px) { .mix-grid { grid-template-columns:1fr; } .mix-heading { display:block; } .mix-badge { display:inline-block; margin-top:12px; } .mix-slider strong { float:none; display:block; } }
-.mix-explanation { margin:20px 0; color:#aeb5a5; }
-.mix-explanation summary { cursor:pointer; font-size:14px; color:#d2ddc6; }
+.mix-explanation { margin:20px 0; color:#a5aeb5; }
+.mix-explanation summary { cursor:pointer; font-size:14px; color:#c6d3dd; }
 @media(max-width:550px) { header { height:auto; min-height:94px; flex-wrap:wrap; gap:10px; padding-top:10px; padding-bottom:10px; } .header-links { flex-wrap:wrap; } }
 
 .account-dropdown summary.account-avatar {
   width:46px; height:46px; padding:3px; border-radius:50%;
   display:flex; align-items:center; justify-content:center;
-  background:#1c2418; border:1px solid #536342;
+  background:#181f24; border:1px solid #425463;
 }
 .account-dropdown summary.account-avatar::-webkit-details-marker { display:none; }
 .account-avatar img { display:block; width:100%; height:100%; border-radius:50%; object-fit:cover; }
-.account-dropdown[open] .account-avatar, .account-dropdown .account-avatar:hover { border-color:var(--lime); }
+.account-dropdown[open] .account-avatar, .account-dropdown .account-avatar:hover { border-color:var(--accent); }
+
+/* Mix actions match the account and song preview controls. */
+.mix-track-actions button{background:#1e2225;color:#edf0f3;border:1px solid #38424a;border-radius:24px;padding:11px 18px;font:inherit;font-size:13px}
+.mix-track-actions button:hover:not(:disabled){background:#252e35;border-color:var(--accent)}
