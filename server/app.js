@@ -61,8 +61,20 @@ export function createApp({ fetchImpl = fetch, songOptions = {}, lastfmApiKey = 
     }
     try { res.json(await microgenres.forArtists(artists)); } catch { res.status(502).json({ error: 'Microgenres are temporarily unavailable. Please try again.' }); }
   });
-  route('/api/microgenre-artists', async ({ tag, limit = '6' }, country) => {
+  // Microgenre names must already be cleaned tags (lowercase, no symbols), at most 40 characters.
+  const checkTag = tag => {
     if (typeof tag !== 'string' || tag.length > 40 || !cleanTag(tag) || cleanTag(tag) !== tag) throw Object.assign(new Error('Choose a microgenre.'), { status: 400 });
+  };
+  route('/api/microgenre-info', async ({ tag }) => {
+    checkTag(tag);
+    return microgenres.describe(tag);
+  });
+  route('/api/microgenre-songs', async ({ tag }, country) => {
+    checkTag(tag);
+    return microgenres.songsForTag(tag, country);
+  });
+  route('/api/microgenre-artists', async ({ tag, limit = '6' }, country) => {
+    checkTag(tag);
     if (!['6', '12'].includes(limit)) throw Object.assign(new Error('Choose six or twelve artists.'), { status: 400 });
     return microgenres.artistsForTag(tag, country, Number(limit));
   });

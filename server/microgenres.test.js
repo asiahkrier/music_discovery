@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMicrogenres, pickMicrogenres, isMicrogenre, STARTER_MICROGENRES } from './microgenres.js';
+import { createMicrogenres, pickMicrogenres, isMicrogenre, shortSummary, STARTER_MICROGENRES } from './microgenres.js';
 
 const json = data => ({ ok: true, json: async () => data });
 const topTags = tags => json({ toptags: { tag: tags.map(([name, count]) => ({ name, count })) } });
@@ -139,5 +139,69 @@ test('microgenre initial batch matches only six artists', async () => {
   const genres = createMicrogenres({ spotify, apiKey: 'key', fetchImpl: async () => json({ topartists: { artist: Array.from({ length: 20 }, (_, n) => ({ name: `Artist ${n}` })) } }) });
   assert.equal((await genres.artistsForTag('shoegaze', 'US', 6)).artists.length, 6);
   assert.equal(calls, 6);
+});
+
+
+test('microgenre descriptions keep the first two sentences of the Last.fm summary without links', async () => {
+  let calls = 0;
+  const genres = createMicrogenres({ spotify: { configured: true }, apiKey: 'key', fetchImpl: async url => {
+    const params = new URL(url).searchParams;
+    assert.equal(params.get('method'), 'tag.getInfo');
+    assert.equal(params.get('tag'), 'digicore');
+    calls++;
+    return json({ tag: { wiki: { summary: 'Digicore is a <b>microgenre</b> of internet rap. It grew on Discord servers. It mixes rage and hyperpop. <a href="https://www.last.fm/tag/digicore">Read more on Last.fm</a>.' } } });
+  } });
+  const result = await genres.describe('digicore');
+  assert.equal(result.summary, 'Digicore is a microgenre of internet rap. It grew on Discord servers.');
+  assert.equal(result.sourceUrl, 'https://www.last.fm/tag/digicore/wiki');
+  await genres.describe('digicore');
+  assert.equal(calls, 1);
+});
+
+test('empty, linked-only or failing tag wikis give no description', async () => {
+  assert.equal(shortSummary(' <a href="https://www.last.fm/tag/plugg">Read more on Last.fm</a>.'), '');
+  assert.equal(shortSummary(''), '');
+  const failing = createMicrogenres({ spotify: { configured: true }, apiKey: 'key', fetchImpl: async () => { throw new Error('Timeout'); } });
+  assert.deepEqual(await failing.describe('plugg'), { tag: 'plugg', summary: '', sourceUrl: '' });
+  const noKey = createMicrogenres({ spotify: { configured: true }, fetchImpl: () => assert.fail('No request') });
+  assert.equal((await noKey.describe('plugg')).summary, '');
+});
+
+test('microgenre songs come from Last.fm top tracks, matched exactly on Spotify, and stop at the limit', async () => {
+  const searches = [];
+  const spotify = { configured: true, songs: async q => {
+    searches.push(q);
+    const [, title, artist] = q.match(/track:"(.*)" artist:"(.*)"/);
+    if (title === 'Cover Song') return [{ id: 'x'.repeat(22), title, artist: 'Someone Else' }];
+    return [{ id: `${title}-${artist}`.replaceAll(/\W/g, '').padEnd(22, 'a').slice(0, 22), title, artist, image: 'art.jpg', durationMs: 150000 }];
+  } };
+  const tracks = [{ name: 'Cover Song', artist: { name: 'Jane Remover' } }, ...Array.from({ length: 14 }, (_, n) => ({ name: `Song ${n}`, artist: { name: 'Lucy Bedroque' } }))];
+  const genres = createMicrogenres({ spotify, apiKey: 'key', fetchImpl: async url => {
+    assert.equal(new URL(url).searchParams.get('method'), 'tag.getTopTracks');
+    return json({ tracks: { track: [...tracks, tracks[1]] } });
+  } });
+  const result = await genres.songsForTag('digicore', 'US');
+  assert.equal(result.songs.length, 10);
+  assert.equal(result.songs[0].title, 'Song 0');
+  assert.ok(result.songs.every(song => song.artist === 'Lucy Bedroque'));
+  assert.equal(searches.length, 12);
+  assert.equal(result.sourceUrl, 'https://www.last.fm/tag/digicore/tracks');
+});
+
+test('microgenre songs fall back to Spotify genre search when Last.fm has none', async () => {
+  const spotify = { configured: true, songs: async q => (q === 'genre:"plugg"' ? [{ id: 'a'.repeat(22), title: 'Plugg Song', artist: 'Someone' }] : []) };
+  const genres = createMicrogenres({ spotify, apiKey: 'key', fetchImpl: async () => ({ ok: false, status: 500, json: async () => ({}) }) });
+  const result = await genres.songsForTag('plugg', 'US');
+  assert.deepEqual(result.songs.map(s => s.title), ['Plugg Song']);
+  assert.equal(result.sourceLabel, 'Spotify genre search');
+  const offline = createMicrogenres({ spotify: { configured: false }, apiKey: 'key' });
+  await assert.rejects(offline.songsForTag('plugg', 'US'), { status: 503 });
+});
+
+test('summary handles long unpunctuated text and sentence punctuation', () => {
+  const text = 'a'.repeat(5000);
+  assert.equal(shortSummary(text), 'a'.repeat(297) + '…');
+  assert.equal(shortSummary('...First complete sentence!! Second complete sentence? Third sentence.'), 'First complete sentence!! Second complete sentence?');
+  assert.equal(shortSummary('First complete sentence. This ending is unfinished'), 'First complete sentence.');
 });
 

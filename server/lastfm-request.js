@@ -1,6 +1,6 @@
 // Only allowlisted categories and numeric statuses enter logs, never URLs, keys,
 // artist names, response bodies, or raw exceptions. Repeated events are throttled.
-const METHODS = new Set(['artist.getInfo', 'artist.getSimilar', 'artist.getTopTracks', 'artist.getTopTags', 'tag.getTopArtists']);
+const METHODS = new Set(['artist.getInfo', 'artist.getSimilar', 'artist.getTopTracks', 'artist.getTopTags', 'tag.getTopArtists', 'tag.getTopTracks', 'tag.getInfo']);
 const API_ERRORS = new Map([[10, 'invalid_key'], [26, 'suspended_key'], [29, 'rate_limited'], [11, 'service_unavailable'], [16, 'temporary_service_error']]);
 
 export function createLastfmRequest({ fetchImpl = fetch, log = console.warn, now = Date.now } = {}) {

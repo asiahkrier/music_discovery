@@ -1,8 +1,31 @@
+import { convert } from 'html-to-text';
 import { createLastfmRequest } from './lastfm-request.js';
 import { cleanTag } from './lastfm-tags.js';
 import { matchArtist } from './recommendations.js';
+import { matchSongOnSpotify } from './top-tracks.js';
 
 const SIX_HOURS = 6 * 3600000;
+const ONE_DAY = 24 * 3600000;
+
+// Turns Last.fm's HTML tag summary into plain text, drops the "Read more on Last.fm" link,
+// and keeps at most the first two sentences (about 300 characters).
+export function shortSummary(html) {
+  if (typeof html !== 'string' || !html.trim()) return '';
+  const text = convert(html.slice(0, 5000), {
+    wordwrap: false,
+    selectors: [{ selector: 'a', format: 'skip' }, { selector: 'img', format: 'skip' }],
+  }).replace(/\s+/g, ' ').trim();
+  const parts = text.split(/([.!?]+)/);
+  const sentences = [];
+  for (let i = 0; i + 1 < parts.length && sentences.length < 2; i += 2) {
+    if (parts[i]) sentences.push(parts[i] + parts[i + 1]);
+  }
+  if (!sentences.length) sentences.push(text);
+  let summary = sentences.slice(0, 2).join('').trim();
+  if (summary.length > 300) summary = `${summary.slice(0, 297).trimEnd()}…`;
+  // An empty Last.fm wiki leaves only punctuation behind.
+  return /\p{L}{3}/u.test(summary) && summary.length >= 20 ? summary : '';
+}
 
 // Broad genres are too general to be microgenres. Anything more specific
 // (digicore, shoegaze, midwest emo, cloud rap...) counts as a microgenre.
@@ -72,8 +95,8 @@ async function mapLimit(items, limit, task) {
   return results;
 }
 
-// Matches names three at a time, in order, and stops once `max` different artists are found.
-// This avoids extra Spotify searches (and Spotify's rate limit) once the page has enough artists.
+// Matches items three at a time, in order, and stops once `max` different results (by id) are found.
+// This avoids extra Spotify searches (and Spotify's rate limit) once the page has enough results.
 async function matchUntil(names, max, match) {
   const found = new Map();
   async function nextBatch(start) {
@@ -101,8 +124,19 @@ function cached(cache, key, ttl, load, now = Date.now) {
 }
 
 export function createMicrogenres({ spotify, apiKey = '', fetchImpl = fetch, now = Date.now }) {
-  const tagCache = new Map(), artistCache = new Map();
+  const tagCache = new Map(), artistCache = new Map(), infoCache = new Map(), songCache = new Map();
   const request = createLastfmRequest({ fetchImpl });
+
+  // Caches a list result for six hours, or one minute when the list is empty so it can recover.
+  // The expiry is set once when loading completes; cache reads must not extend an empty result.
+  function cachedList(cache, key, field, load) {
+    return cached(cache, key, SIX_HOURS, async () => {
+      const result = await load();
+      const entry = cache.get(key);
+      if (entry) entry.until = now() + (result[field].length ? SIX_HOURS : 60000);
+      return result;
+    }, now);
+  }
 
   async function lastfm(params) {
     const query = new URLSearchParams({ ...params, api_key: apiKey, format: 'json', autocorrect: '0' });
@@ -164,16 +198,55 @@ export function createMicrogenres({ spotify, apiKey = '', fetchImpl = fetch, now
   function artistsForTag(tag, country, limit = 12) {
     if (!spotify.configured) return Promise.reject(Object.assign(
       new Error('Microgenre artists are temporarily unavailable. Please try again later.'), { status: 503 }));
-    const key = `${tag}:${country}:${limit}`;
-    return cached(artistCache, key, SIX_HOURS, async () => {
-      const result = await loadTagArtists(tag, country, limit);
-      // Set expiry once when loading completes; cache reads must not extend an empty result.
-      const entry = artistCache.get(key);
-      if (entry) entry.until = now() + (result.artists.length ? SIX_HOURS : 60000);
-      return { tag, ...result };
+    return cachedList(artistCache, `${tag}:${country}:${limit}`, 'artists', async () => ({ tag, ...await loadTagArtists(tag, country, limit) }));
+  }
+
+  // A short description of a microgenre from Last.fm's tag wiki: the first two sentences, links removed.
+  function describe(tag) {
+    return cached(infoCache, tag, ONE_DAY, async () => {
+      const none = { tag, summary: '', sourceUrl: '' };
+      if (!apiKey) return none;
+      try {
+        const data = await lastfm({ method: 'tag.getInfo', tag });
+        const summary = shortSummary(data.tag?.wiki?.summary);
+        return summary ? { tag, summary, sourceUrl: `https://www.last.fm/tag/${encodeURIComponent(tag)}/wiki` } : none;
+      } catch {
+        return none;
+      }
     }, now);
   }
 
-  return { forArtists, artistsForTag };
+  // Last.fm's top songs for a tag, matched to Spotify (title and artist must match) so they can be previewed.
+  async function loadTagSongs(tag, country, limit) {
+    let candidates = [];
+    if (apiKey) {
+      try {
+        const data = await lastfm({ method: 'tag.getTopTracks', tag, limit: '25' });
+        const seen = new Set();
+        for (const item of Array.isArray(data.tracks?.track) ? data.tracks.track : []) {
+          const title = item?.name, artist = item?.artist?.name;
+          if (typeof title !== 'string' || typeof artist !== 'string' || !title.trim() || !artist.trim()) continue;
+          const key = `${title}\n${artist}`.toLowerCase();
+          if (!seen.has(key)) { seen.add(key); candidates.push({ title, artist }); }
+        }
+      } catch {
+        // Spotify can still supply genre results when the tag provider is unavailable.
+      }
+    }
+    const matched = await matchUntil(candidates, limit, c => matchSongOnSpotify(spotify, c.title, c.artist, country));
+    if (matched.length) return { songs: matched, sourceUrl: `https://www.last.fm/tag/${encodeURIComponent(tag)}/tracks`, sourceLabel: `Last.fm top ${tag} songs` };
+    const query = `genre:"${tag}"`;
+    const songs = await spotify.songs(query, country);
+    return { songs: songs.slice(0, limit), sourceUrl: `https://open.spotify.com/search/${encodeURIComponent(query)}`, sourceLabel: 'Spotify genre search' };
+  }
+
+  function songsForTag(tag, country, limit = 10) {
+    if (!spotify.configured) return Promise.reject(Object.assign(
+      new Error('Microgenre songs are temporarily unavailable. Please try again later.'), { status: 503 }));
+    return cachedList(songCache, `${tag}:${country}:${limit}`, 'songs', async () => ({ tag, ...await loadTagSongs(tag, country, limit) }));
+  }
+
+  return { forArtists, artistsForTag, describe, songsForTag };
 }
+
 
