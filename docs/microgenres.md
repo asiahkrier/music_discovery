@@ -16,6 +16,18 @@ If you are logged out, have no saved artists, or Last.fm returns nothing usable,
 
 Selecting a microgenre calls `GET /api/microgenre-artists?tag=…&country=…`. Ripple gets Last.fm's top 20 artists for that tag (`tag.getTopArtists`) and matches them to Spotify in order, three at a time, with the same exact-name matching as the Ripple Score. It stops as soon as 12 artists are found, so it doesn't make extra Spotify searches that could hit Spotify's rate limit. Clicking one opens its full Ripple artist page.
 
+## Choosing a microgenre
+
+Microgenres are listed in a dropdown, with "N of your artists" when they come from your saves. Below it, **Artists / Songs** switches what is shown for the selected microgenre. Only the view that is showing is loaded, to keep Spotify requests down.
+
+## Microgenre description
+
+`GET /api/microgenre-info?tag=…` gets the microgenre's Last.fm wiki summary (`tag.getInfo`), removes links and HTML, and keeps the first two sentences (about 300 characters at most), with a "Read more on Last.fm" link. Many small tags have no wiki; then no description is shown. Descriptions are cached for 24 hours.
+
+## Songs in a microgenre
+
+`GET /api/microgenre-songs?tag=…&country=…` gets Last.fm's top 25 songs for the tag (`tag.getTopTracks`) and matches them to Spotify three at a time, in order. A match counts only when the title is the same and Spotify lists that artist, so covers are skipped (the same rule as all-time top songs, `matchSongOnSpotify` in `server/top-tracks.js`). It stops at 10 songs. If Last.fm has none, it falls back to a Spotify genre search. Each song can be previewed with the Spotify player and saved to Ripple.
+
 ## Limits and caching
 
 - Feature workers use batches of up to three. Actual Spotify catalog calls pass through the shared serial request queue.
@@ -24,4 +36,4 @@ Selecting a microgenre calls `GET /api/microgenre-artists?tag=…&country=…`. 
 
 ## Tests
 
-`server/microgenres.test.js` covers what counts as a microgenre, ranking by shared artists, per-artist tag caching, the starter fallback (no saves, no key, Last.fm failure), exact Spotify matching for microgenre artists, and empty results when providers are unavailable.
+`server/microgenres.test.js` covers what counts as a microgenre, descriptions (two-sentence summary, empty and failing wikis), microgenre songs (exact matching, the 10-song limit and the Spotify fallback), ranking by shared artists, per-artist tag caching, the starter fallback (no saves, no key, Last.fm failure), exact Spotify matching for microgenre artists, and empty results when providers are unavailable.

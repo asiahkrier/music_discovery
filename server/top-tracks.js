@@ -4,20 +4,21 @@ import { createLastfmRequest } from './lastfm-request.js';
 const normalize = value => value.normalize('NFKC').trim().toLowerCase();
 const empty = () => ({ tracks: [], source: 'lastfm' });
 
+// Finds a song on Spotify. Only accepts a result whose title matches and that lists this artist,
+// so covers and songs by other artists are never used. Also used by microgenre songs.
+export async function matchSongOnSpotify(spotify, title, artistName, country) {
+  try {
+    const results = await spotify.songs(`track:"${title}" artist:"${artistName}"`, country);
+    return results.find(song => normalize(song.title) === normalize(title)
+      && song.artist.split(', ').some(name => normalize(name) === normalize(artistName))) || null;
+  } catch {
+    return null;
+  }
+}
+
 export function createTopTracks({ spotify, apiKey = '', fetchImpl = fetch }) {
   const cache = new Map();
   const request = createLastfmRequest({ fetchImpl });
-
-  async function matchOnSpotify(title, artistName, country) {
-    try {
-      const results = await spotify.songs(`track:"${title}" artist:"${artistName}"`, country);
-      // Only accept a result whose title matches and that lists this artist.
-      return results.find(song => normalize(song.title) === normalize(title)
-        && song.artist.split(', ').some(name => normalize(name) === normalize(artistName))) || null;
-    } catch {
-      return null;
-    }
-  }
 
   async function lookup(id, country) {
     try {
@@ -35,7 +36,7 @@ export function createTopTracks({ spotify, apiKey = '', fetchImpl = fetch }) {
         seen.add(key);
         candidates.push({ title: item.name, listeners: Number(item.listeners) || 0 });
       }
-      const matches = await Promise.all(candidates.map(c => matchOnSpotify(c.title, artist.name, country)));
+      const matches = await Promise.all(candidates.map(c => matchSongOnSpotify(spotify, c.title, artist.name, country)));
       const tracks = candidates.map((c, i) => ({ ...c, spotifyId: matches[i]?.id || '', url: matches[i]?.url || '', image: matches[i]?.image || '', durationMs: matches[i]?.durationMs || 0 }))
         .sort((a, b) => b.listeners - a.listeners);
       return { tracks, source: 'lastfm', sourceUrl: `https://www.last.fm/music/${encodeURIComponent(artist.name)}/+tracks` };
