@@ -15,7 +15,12 @@ export function shortSummary(html) {
     wordwrap: false,
     selectors: [{ selector: 'a', format: 'skip' }, { selector: 'img', format: 'skip' }],
   }).replace(/\s+/g, ' ').trim();
-  const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+  const parts = text.split(/([.!?]+)/);
+  const sentences = [];
+  for (let i = 0; i + 1 < parts.length && sentences.length < 2; i += 2) {
+    if (parts[i]) sentences.push(parts[i] + parts[i + 1]);
+  }
+  if (!sentences.length) sentences.push(text);
   let summary = sentences.slice(0, 2).join('').trim();
   if (summary.length > 300) summary = `${summary.slice(0, 297).trimEnd()}…`;
   // An empty Last.fm wiki leaves only punctuation behind.
@@ -243,4 +248,5 @@ export function createMicrogenres({ spotify, apiKey = '', fetchImpl = fetch, now
 
   return { forArtists, artistsForTag, describe, songsForTag };
 }
+
 

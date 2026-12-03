@@ -98,7 +98,7 @@ export default function Microgenres({ country = 'US' }) {
     {!genres && !genresError && <output className="status">Finding microgenres…</output>}
     {genresError && <output className="notice">{genresError} {retryButton}</output>}
     {genres && <div className="microgenre-controls">
-      <label className="microgenre-select">Microgenre
+      <label className="microgenre-select">Microgenre{' '}
         <select value={selected} onChange={e => choose(e.target.value)}>
           {genres.microgenres.map(g => <option key={g.tag} value={g.tag}>{g.tag}{personal ? ` (${g.count} of your artists)` : ''}</option>)}
         </select>
@@ -135,3 +135,4 @@ export default function Microgenres({ country = 'US' }) {
     </>}
   </section>;
 }
+

@@ -197,3 +197,11 @@ test('microgenre songs fall back to Spotify genre search when Last.fm has none',
   const offline = createMicrogenres({ spotify: { configured: false }, apiKey: 'key' });
   await assert.rejects(offline.songsForTag('plugg', 'US'), { status: 503 });
 });
+
+test('summary handles long unpunctuated text and sentence punctuation', () => {
+  const text = 'a'.repeat(5000);
+  assert.equal(shortSummary(text), 'a'.repeat(297) + '…');
+  assert.equal(shortSummary('...First complete sentence!! Second complete sentence? Third sentence.'), 'First complete sentence!! Second complete sentence?');
+  assert.equal(shortSummary('First complete sentence. This ending is unfinished'), 'First complete sentence.');
+});
+
